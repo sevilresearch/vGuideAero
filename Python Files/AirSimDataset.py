@@ -42,9 +42,23 @@ class AirSimData(Dataset):
         image = Image.open(self.imagesPath + self.imagesList[index]).convert('RGB')
         target = Image.open(self.annotationsPath + self.annotationsList[index])
 
+        # # AirSim label map:
+        # 1: 0,  # Sky
+        # 2: 1,  # Ground
+        # 3: 2,  # Building
+        # 4: 3,  # Tree
+        # 5: 4  # Car/obstacle
+
+        # # IRL label map:
+        # 0: 0,  # Sky
+        # 1: 1,  # Ground
+        # 2: 2,  # Building
+        # 3: 3,  # Tree
+        # 4: 4  # Car/obstacle
+
         #Remapping labels
         label_mapping = {
-            0: 0,
+            # AirSim label map:
             1: 0, # Sky
             2: 1, # Ground
             3: 2, # Building

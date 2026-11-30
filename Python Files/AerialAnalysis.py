@@ -119,6 +119,7 @@ def apply_morphology(
 
 dataset = "AirSimData"
 modelset = "AirSimData"
+model = "DeeplabV3"
 
 modelSavesPath = "C:/Python/PyTorchSegmentation/ModelSaves/"
 segmentationsPath = "C:/Python/PyTorchSegmentation/Segmentations/"
@@ -177,12 +178,14 @@ segmentationModel.classifier = DeepLabHead(2048, numClasses)
 segmentationModel.load_state_dict(
     torch.load(
         modelSavesPath +
-        "DeeplabV3" +
+        model +
         modelset +
-        "-9-0.8561012744903564.pth",
+        "-trained.pth",
         map_location=device
     )
 )
+
+
 
 segmentationModel.eval()
 segmentationModel.to(device)
@@ -193,11 +196,11 @@ segmentationModel.to(device)
 # ================================
 
 color_table = np.array([
-    [135, 206, 235],    # Sky Blue
-    [139, 69, 19],      # Brown
-    [128, 128, 128],    # Grey
-    [144, 238, 144],    # Light Green
-    [255, 105, 180]     # Pink
+    (51, 221, 255),
+    (112, 60, 47),
+    (114, 114, 114),
+    (36, 179, 83),
+    (255, 0, 124)
 ], dtype=np.uint8)
 
 
@@ -244,11 +247,12 @@ imagesTested = 0
 kernelSizes = [5]
 
 kernelShapes = [
+
     "square"
 ]
 
 morphOperations = [
-    "openclose"
+    "open"
 ]
 
 erosionOptions = [
@@ -269,12 +273,20 @@ print("\n====================================")
 print("PRECOMPUTING SEGMENTATIONS")
 print("====================================")
 
+totalSegmentationTime = 0
+totalSegmentationImages = 0
+
 for i, (testBatch, targetBatch) in enumerate(testLoader):
 
+    segmentationStart = time.time()
     testBatch = testBatch.to(device)
 
     with torch.no_grad():
         outputBatch = segmentationModel(testBatch)["out"]
+        segmentationTime = time.time() - segmentationStart
+
+    totalSegmentationTime += segmentationTime
+    totalSegmentationImages += 1
 
     prediction = outputBatch.argmax(1)[0].cpu()
 
@@ -310,6 +322,12 @@ for i, (testBatch, targetBatch) in enumerate(testLoader):
 
     print("Precomputed:", filename)
 
+averageSegmentationRuntime = (
+    totalSegmentationTime / totalSegmentationImages
+)
+
+print("Total Segmentation Time:", totalSegmentationTime)
+print("Average Segmentation Runtime:", averageSegmentationRuntime)
 
 for kernelSize in kernelSizes:
 
@@ -536,27 +554,27 @@ for kernelSize in kernelSizes:
                         # Final Metrics
                         # ================================
 
-                        # rawClassIoU = rawIntersectionCounts / rawUnionCounts
-                        # morphClassIoU = morphIntersectionCounts / morphUnionCounts
-                        #
-                        # rawIoU = torch.sum(rawIntersectionCounts) / torch.sum(rawUnionCounts)
-                        # morphIoU = torch.sum(morphIntersectionCounts) / torch.sum(morphUnionCounts)
-                        #
-                        # print("\nRaw IoU per class:", rawClassIoU.tolist())
-                        # print("Morph IoU per class:", morphClassIoU.tolist())
-                        #
-                        # print("\nRaw Overall IoU:", rawIoU.item())
-                        # print("Morphology Overall IoU:", morphIoU.item())
-                        #
-                        # print("Improvement:", (morphIoU - rawIoU).item())
-                        #
-                        # individualTime=time.time()-individualStart
-                        #
-                        # print("Image:",filename)
-                        # print("Path Length:",pathLength)
-                        # print("Path Time:",individualPathTime)
-                        # print("Total Image Time:",individualTime)
-                        # print()
+                        rawClassIoU = rawIntersectionCounts / rawUnionCounts
+                        morphClassIoU = morphIntersectionCounts / morphUnionCounts
+
+                        rawIoU = torch.sum(rawIntersectionCounts) / torch.sum(rawUnionCounts)
+                        morphIoU = torch.sum(morphIntersectionCounts) / torch.sum(morphUnionCounts)
+
+                        print("\nRaw IoU per class:", rawClassIoU.tolist())
+                        print("Morph IoU per class:", morphClassIoU.tolist())
+
+                        print("\nRaw Overall IoU:", rawIoU.item())
+                        print("Morphology Overall IoU:", morphIoU.item())
+
+                        print("Improvement:", (morphIoU - rawIoU).item())
+
+                        individualTime=time.time()-individualStart
+
+                        print("Image:",filename)
+                        print("Path Length:",pathLength)
+                        print("Path Time:",individualPathTime)
+                        print("Total Image Time:",individualTime)
+                        print()
 
                         imagesTested+=1
                         print(imagesTested)
@@ -630,8 +648,10 @@ for kernelSize in kernelSizes:
                         "Path Success Rate":
                             totalNumPaths / imagesTested,
 
-                        "Average Runtime Per Image":
+                        "Average Morph Runtime Per Image":
                             AvgRuntimePerImage,
+
+                        "Average Segmentation Runtime": averageSegmentationRuntime,
 
                         "Average Path Time":
                             AvgPathTimePerImage,
