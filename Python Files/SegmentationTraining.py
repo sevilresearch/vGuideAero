@@ -19,12 +19,12 @@ modelSavesPath = "C:/Python/PyTorchSegmentation/ModelSaves/"
 #General params
 imageResize = (256, 512)
 #imageResize = (400, 800)    #Big
-batchSize = 4
+batchSize = 20
 epochs = 10
 
 #Optimizer params
 #0.01 for DeepLab, 0.001 for UNet
-learningRate = 0.001
+learningRate = 0.01
 momentum = 0.9
 weightDecay = 0.0001
 
@@ -52,7 +52,7 @@ numClasses = 0
 trainDataset, validationDataset = None, None
 
 if dataset == "AirSimData":
-    datasetPath = "C:/Python/PyTorchSegmentation/AirSimData/images/"
+    datasetPath = "C:/Python/PyTorchSegmentation/AirSimData/realData/images/"
     numClasses = 5
     trainDataset = AirSimData(datasetPath, split="train", transform=normalizeTransform, target_transform=resizeTransform)
     validationDataset = AirSimData(datasetPath, split="val", transform=normalizeTransform, target_transform=resizeTransform)
@@ -111,6 +111,7 @@ lossCalculator = nn.CrossEntropyLoss(ignore_index=255)
 numBatches = len(trainDataLoader)
 batchNum = 1
 cumulativeLoss = 0
+
 bestIoU = 0
 
 #Train loop
@@ -189,6 +190,7 @@ for epoch in range(epochs):
     print("Validating model...")
     segmentationModel.eval()
 
+
     classIntersectionCounts = torch.zeros(numClasses)
     classUnionCounts = torch.zeros(numClasses)
 
@@ -206,6 +208,8 @@ for epoch in range(epochs):
 
         validationImage, targetImage, outputImage = validationBatch[0].to("cpu"), targetBatch[0].to("cpu"), outputBatchPredictions[0].to("cpu")
 
+        val_loss = lossCalculator(outputBatch, targetBatch.type(torch.LongTensor))
+        print("Validation Batch Loss: " + '{:.6f}'.format(val_loss.item()))
         #Calculate IOUS
         for classIndex in range(numClasses):
             targetClassMask = (classIndex == targetImage)
@@ -220,8 +224,9 @@ for epoch in range(epochs):
     overallIoU = (torch.sum(classIntersectionCounts) / torch.sum(classUnionCounts)).item()
 
     batchNum = 1
-
-    torch.save(segmentationModel.state_dict(), modelSavesPath + "DeeplabV3" + dataset + "-" + str(epoch) + "-" + str(overallIoU) + ".pth")
+    with open("scores.txt", "a", encoding="utf-8") as file:
+        file.write(f"{epoch}: train loss is {cumulativeLoss}; Valid loss is {val_loss}")
+    torch.save(segmentationModel.state_dict(), modelSavesPath + "DeeplabV3" + dataset + "-" + "trained" + ".pth")
 
 totalTime = time.time() - startTime
 totalTimeStr = str(datetime.timedelta(seconds=int(totalTime)))
