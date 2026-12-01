@@ -2,9 +2,9 @@
 # Traversability-Aware Visual Guidance Through Segmentation for UAVs in Simulated Environments
 
 ## Overview
-These files are used for image segmentation and traversability analysis between chili rows. An output video was split into its frames and labeled for ground truth. These
-annotations were used to further train the DeepLabV3_resnet101 pretrained model, which was trained using the COCO 2017 dataset. The Chili row video held 2652 frames 
-which were split using a 70%/15%/15% split between train, validate, and test respectively. 
+These files are used for image segmentation and traversability analysis In a simulated Urban environment. An output video was split into its frames and labeled for ground truth. These
+annotations and frames were used to further train the DeepLabV3_resnet101 model pretrained on the COCO_2017 dataset. The captured AirSim video held 656 frames total 
+which were split between train, validate, and test for 420, 105, and 131 frames respectively. 
 
 ## Repository Contents
 
@@ -36,7 +36,7 @@ When downloading the images, ensure that they are placed in a file path outside 
 
   Model: C:/Python/PytorchSegmentation/... (Replace ... with the ModelSaves folder in this repository)
 
-  Segmentation: C:/Python/PyTorchSegmentation/... (Create a segmentations folder with the following structure and place it in ...)
+  Segmentation: C:/Python/PyTorchSegmentation/... (Create a segmentations folder with the following structure and replace ... with it)
 
     Segmentations/  
         morph/
@@ -44,7 +44,7 @@ When downloading the images, ensure that they are placed in a file path outside 
         pre/
   
    Others: The python files can be placed where ever is convenient for you. However, the files will use the folder system described above, so if you change these
-   locations then you need to update the lines that reference these in each folder.
+   locations then you need to update the lines that reference these in each file.
 
 
 
@@ -54,7 +54,7 @@ When downloading the images, ensure that they are placed in a file path outside 
 
 Lines 26 and 27:
 
-These two lines involve naming. If you didnt change the names of the folders for the image and annotations, you can disregard. otherwise, this should reflect the names.
+These two lines involve naming. If you didn't change the names of the folders for the images and annotations, you can disregard. otherwise, this should reflect the new names.
 
 **AerialAnalysis:**
 
